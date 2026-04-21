@@ -1,20 +1,27 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { BookOpen, Lightbulb, Mic, FileText } from 'lucide-react'
 
 const Notes = () => {
   const [searchParams] = useSearchParams()
   const sessionId = searchParams.get('sessionId')
+  const location = useLocation()
+  const topic = location.state?.topic || ''
 
-  const [topic, setTopic] = useState('')
   const [notes, setNotes] = useState('')
   const [explanation, setExplanation] = useState('')
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('notes')
 
+  useEffect(() => {
+    if (topic) {
+      getRevisionNotes()
+    }
+  }, [topic])
+
   const getRevisionNotes = async () => {
-    if (!topic.trim()) return
+    if (!topic) return
 
     setLoading(true)
     try {
@@ -23,6 +30,7 @@ const Notes = () => {
       })
 
       setNotes(response.data.notes)
+      setActiveTab('notes')
     } catch (error) {
       console.error('Error getting notes:', error)
       alert('Error generating notes. Please try again.')
@@ -32,7 +40,7 @@ const Notes = () => {
   }
 
   const getExplanation = async () => {
-    if (!topic.trim()) return
+    if (!topic) return
 
     setLoading(true)
     try {
@@ -41,6 +49,7 @@ const Notes = () => {
       })
 
       setExplanation(response.data.explanation)
+      setActiveTab('explanation')
     } catch (error) {
       console.error('Error getting explanation:', error)
       alert('Error generating explanation. Please try again.')
@@ -66,20 +75,12 @@ const Notes = () => {
         </h1>
 
         <div className="glass-card mb-6">
-          <div className="flex gap-4 mb-4">
-            <input
-              type="text"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              placeholder="Enter topic name..."
-              className="flex-1 p-3 bg-slate-700 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-primary focus:border-transparent"
-            />
-          </div>
+          <h2 className="text-xl font-semibold text-white mb-4">Topic: {topic}</h2>
 
           <div className="flex gap-4">
             <button
               onClick={getRevisionNotes}
-              disabled={loading || !topic.trim()}
+              disabled={loading}
               className="flex-1 bg-primary hover:bg-primary/80 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center"
             >
               <BookOpen className="w-5 h-5 mr-2" />
@@ -87,7 +88,7 @@ const Notes = () => {
             </button>
             <button
               onClick={getExplanation}
-              disabled={loading || !topic.trim()}
+              disabled={loading}
               className="flex-1 bg-secondary hover:bg-secondary/80 text-white font-semibold py-3 px-6 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center"
             >
               <Lightbulb className="w-5 h-5 mr-2" />

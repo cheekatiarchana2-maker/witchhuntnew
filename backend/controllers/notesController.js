@@ -59,6 +59,33 @@ exports.getExplanation = async (req, res) => {
   }
 };
 
+exports.getNotesSummary = async (req, res) => {
+  try {
+    const { topic, notesText } = req.body;
+    console.log(`📝 Generating notes summary for: ${topic} (uploaded notes: ${Boolean(notesText)})`);
+
+    if (notesText && notesText.trim()) {
+      const summary = await aiService.summarizeNotes(topic, notesText);
+      return res.json({
+        success: true,
+        topic,
+        summary,
+        source: 'uploaded-notes',
+      });
+    }
+
+    const notes = await aiService.generateRevisionNotes(topic);
+    res.json({
+      success: true,
+      topic,
+      notes,
+      source: 'generated',
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 exports.getAudio = async (req, res) => {
   try {
     const { text } = req.query;

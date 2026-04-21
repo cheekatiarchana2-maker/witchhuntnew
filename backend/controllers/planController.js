@@ -3,7 +3,7 @@ const PrioritizationService = require('../services/prioritizationService');
 
 exports.generatePlan = async (req, res) => {
   try {
-    const { sessionId } = req.body;
+    const { sessionId, lastMinute = false } = req.body;
 
     const session = await dataStore.findSessionById(sessionId);
     if (!session) {
@@ -13,7 +13,8 @@ exports.generatePlan = async (req, res) => {
     const studyPlan = PrioritizationService.generateStudyPlan(
       session.topicPriority,
       session.availableTime,
-      session.weaknessScores || {}
+      session.weaknessScores || {},
+      { lastMinute }
     );
 
     await dataStore.updateSession(sessionId, { studyPlan });
@@ -21,7 +22,11 @@ exports.generatePlan = async (req, res) => {
     res.json({
       success: true,
       studyPlan,
-      totalHoursAllocated: studyPlan.reduce((sum, p) => sum + p.allocatedTime, 0),
+      summary: {
+        totalTopics: studyPlan.length,
+        totalHoursAllocated: studyPlan.reduce((sum, p) => sum + p.allocatedTime, 0),
+        lastMinute,
+      },
     });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
